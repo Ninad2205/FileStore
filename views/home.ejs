@@ -1,0 +1,481 @@
+<!-- local css for body -->
+<link rel="stylesheet" type="text/css" href="../css/home.css" />
+<!-- local css for header -->
+<link rel="stylesheet" type="text/css" href="../css/header.css" />
+
+<!-- header -->
+<div class="nav-bar">
+  <a href="" class="back-icon" style="visibility: hidden">
+    <i class="fa-solid fa-circle-arrow-left" style="color: #b8b8b8"></i>
+  </a>
+
+  <div class="title">File Upload</div>
+</div>
+
+<!-- upload -->
+<div class="container">
+  <!-- main text -->
+  <div class="center-text">
+    <h1>Upload a File Here</h1>
+    <p>Upload any type of file or folder and displays its content</p>
+  </div>
+
+  <!-- upload box -->
+  <form action="/upload" method="post" enctype="multipart/form-data">
+    <div class="input-container">
+      <input type="file" id="csvFile" name="file" />
+      <button class="upload-btn">Upload</button>
+    </div>
+  </form>
+</div>
+
+<!-- show uploaded files -->
+<div class="files-list">
+  <div class="list-center-text">
+    <h2>Uploaded Files</h2>
+  </div>
+
+  <% if((individualFiles && individualFiles.length === 0) && (folders && folders.length === 0) && files && files.length === 0) { %>
+    <div class="no-file">No files to show!</div>
+  <% } else { %>
+    
+    <!-- Display Individual Files -->
+    <% if(individualFiles && individualFiles.length > 0) { %>
+      <div class="section-header">
+        <h3>📄 Individual Files</h3>
+      </div>
+      <table style="margin-bottom: 30px;">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Date</th>
+            <th>Time (UTC)</th>
+            <th>File Type</th>
+            <th>Size</th>
+            <th>View</th>
+            <th>Delete</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% for(let file of individualFiles) { %>
+          <tr>
+            <td><%= file.fileName %></td>
+            <td><%= file.createdAt.toLocaleDateString() %></td>
+            <td><%= file.createdAt.toLocaleTimeString() %></td>
+            <td>
+              <% 
+              let fileIcon = 'fa-file';
+              if (file.mimeType) {
+                if (file.mimeType.includes('image')) fileIcon = 'fa-file-image';
+                else if (file.mimeType.includes('pdf')) fileIcon = 'fa-file-pdf';
+                else if (file.mimeType.includes('text/csv')) fileIcon = 'fa-file-csv';
+                else if (file.mimeType.includes('video')) fileIcon = 'fa-file-video';
+                else if (file.mimeType.includes('audio')) fileIcon = 'fa-file-audio';
+                else if (file.mimeType.includes('zip') || file.mimeType.includes('rar')) fileIcon = 'fa-file-zipper';
+              }
+              %>
+              <i class="fa-solid <%= fileIcon %>"></i>
+            </td>
+            <td>
+              <% if (file.fileSize) { %>
+                <%= Math.round(file.fileSize / 1024) %> KB
+              <% } else { %>
+                Unknown
+              <% } %>
+            </td>
+            <td>
+              <a href="/view/<%= file.file %>" class="view-link">
+                <i class="fa-solid fa-arrow-up-right-from-square"></i>
+              </a>
+            </td>
+            <td>
+              <a href="/delete/<%= file.file %>" class="delete-link">
+                <i class="fa-regular fa-trash-can" style="color: #f00"></i>
+              </a>
+            </td>
+          </tr>
+          <% } %>
+        </tbody>
+      </table>
+    <% } %>
+
+    <!-- Display Folders -->
+    <% if(folders && folders.length > 0) { %>
+      <% for(let folder of folders) { %>
+        <div class="section-header">
+          <h3>
+            📁 <%= folder.fileName %>
+            <span class="file-count">
+              (<%= groupedFiles[folder.fileName] ? groupedFiles[folder.fileName].length : 0 %> files)
+            </span>
+            <a href="/delete/folder/<%= folder.uploadId %>" class="folder-delete-btn" 
+               onclick="return confirm('Delete entire folder and all its contents?')">
+              <i class="fa-regular fa-trash-can"></i>
+            </a>
+          </h3>
+        </div>
+        
+        <table style="margin-bottom: 30px;">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Path</th>
+              <th>Date</th>
+              <th>Time (UTC)</th>
+              <th>File Type</th>
+              <th>Size</th>
+              <th>View</th>
+              <th>Delete</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Files in folder -->
+            <% if(groupedFiles[folder.fileName]) { %>
+              <% for(let file of groupedFiles[folder.fileName]) { %>
+              <tr class="folder-file">
+                <td class="file-name-cell">
+                  <% 
+                  let fileIcon = 'fa-file';
+                  if (file.mimeType) {
+                    if (file.mimeType.includes('image')) fileIcon = 'fa-file-image';
+                    else if (file.mimeType.includes('pdf')) fileIcon = 'fa-file-pdf';
+                    else if (file.mimeType.includes('text/csv')) fileIcon = 'fa-file-csv';
+                    else if (file.mimeType.includes('video')) fileIcon = 'fa-file-video';
+                    else if (file.mimeType.includes('audio')) fileIcon = 'fa-file-audio';
+                    else if (file.mimeType.includes('zip') || file.mimeType.includes('rar')) fileIcon = 'fa-file-zipper';
+                  }
+                  %>
+                  <i class="fa-solid <%= fileIcon %>"></i>
+                  <%= file.fileName.split('/').pop() %>
+                </td>
+                <td class="file-path"><%= file.relativePath %></td>
+                <td><%= file.createdAt.toLocaleDateString() %></td>
+                <td><%= file.createdAt.toLocaleTimeString() %></td>
+                <td>
+                  <i class="fa-solid <%= fileIcon %>"></i>
+                </td>
+                <td>
+                  <% if (file.fileSize) { %>
+                    <%= Math.round(file.fileSize / 1024) %> KB
+                  <% } else { %>
+                    Unknown
+                  <% } %>
+                </td>
+                <td>
+                  <a href="/view/<%= file.file %>" class="view-link">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                  </a>
+                </td>
+                <td>
+                  <a href="/delete/<%= file.file %>" class="delete-link">
+                    <i class="fa-regular fa-trash-can" style="color: #f00"></i>
+                  </a>
+                </td>
+              </tr>
+              <% } %>
+            <% } %>
+          </tbody>
+        </table>
+      <% } %>
+    <% } %>
+
+    <!-- Fallback: Display all files if folder structure data is not available -->
+    <% if((!individualFiles && !folders) && files && files.length > 0) { %>
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Date</th>
+            <th>Time (UTC)</th>
+            <th>File Type</th>
+            <th>Size</th>
+            <th>View</th>
+            <th>Delete</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% for(let file of files) { %>
+          <tr>
+            <td><%= file.fileName %></td>
+            <td><%= file.createdAt.toLocaleDateString() %></td>
+            <td><%= file.createdAt.toLocaleTimeString() %></td>
+            <td>
+              <% 
+              let fileIcon = 'fa-file';
+              if (file.mimeType) {
+                if (file.mimeType.includes('image')) fileIcon = 'fa-file-image';
+                else if (file.mimeType.includes('pdf')) fileIcon = 'fa-file-pdf';
+                else if (file.mimeType.includes('text/csv')) fileIcon = 'fa-file-csv';
+                else if (file.mimeType.includes('video')) fileIcon = 'fa-file-video';
+                else if (file.mimeType.includes('audio')) fileIcon = 'fa-file-audio';
+                else if (file.mimeType.includes('zip') || file.mimeType.includes('rar')) fileIcon = 'fa-file-zipper';
+              }
+              %>
+              <i class="fa-solid <%= fileIcon %>"></i>
+            </td>
+            <td>
+              <% if (file.fileSize) { %>
+                <%= Math.round(file.fileSize / 1024) %> KB
+              <% } else { %>
+                Unknown
+              <% } %>
+            </td>
+            <td>
+              <a href="/view/<%= file.file %>" class="view-link">
+                <i class="fa-solid fa-arrow-up-right-from-square"></i>
+              </a>
+            </td>
+            <td>
+              <a href="/delete/<%= file.file %>" class="delete-link">
+                <i class="fa-regular fa-trash-can" style="color: #f00"></i>
+              </a>
+            </td>
+          </tr>
+          <% } %>
+        </tbody>
+      </table>
+    <% } %>
+  <% } %>
+</div>
+
+<style>
+/* Additional styles for folder structure */
+.section-header {
+  margin: 20px 0 10px 0;
+}
+
+.section-header h3 {
+  background: rgba(255,255,255,0.1);
+  padding: 12px 20px;
+  border-radius: 8px;
+  margin: 0;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 1.2rem;
+}
+
+.file-count {
+  font-size: 0.9rem;
+  opacity: 0.8;
+  font-weight: normal;
+}
+
+.folder-delete-btn {
+  color: #ff6b6b;
+  text-decoration: none;
+  padding: 5px 10px;
+  border-radius: 5px;
+  transition: all 0.3s ease;
+}
+
+.folder-delete-btn:hover {
+  background: rgba(255, 107, 107, 0.2);
+  color: #ff4757;
+}
+
+.folder-file {
+  background-color: rgba(0,0,0,0.02);
+}
+
+.file-name-cell {
+  padding-left: 25px;
+  position: relative;
+}
+
+.file-name-cell::before {
+  content: "└─";
+  position: absolute;
+  left: 10px;
+  color: #999;
+  font-family: monospace;
+}
+
+.file-path {
+  font-size: 0.9rem;
+  color: #666;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folder-file:hover {
+  background-color: rgba(0,0,0,0.05);
+}
+</style>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const fileInput = document.getElementById("csvFile");
+
+    // Right-click context menu for upload modes
+    fileInput.addEventListener("contextmenu", function (e) {
+      e.preventDefault();
+      showUploadModeMenu(e.pageX, e.pageY);
+    });
+
+    // Click event to cycle through modes
+    let currentMode = 0; // 0: single, 1: multiple, 2: folder
+    const modes = ["single", "multiple", "folder"];
+
+    fileInput.addEventListener("click", function (e) {
+      // Check if Ctrl key is pressed to cycle modes
+      if (e.ctrlKey) {
+        e.preventDefault();
+        currentMode = (currentMode + 1) % 3;
+        setUploadMode(modes[currentMode]);
+        showModeNotification(modes[currentMode]);
+      }
+    });
+
+    // Double-click to show mode selection
+    fileInput.addEventListener("dblclick", function (e) {
+      e.preventDefault();
+      showUploadModeMenu(e.pageX, e.pageY);
+    });
+  });
+
+  function setUploadMode(mode) {
+    const fileInput = document.getElementById("csvFile");
+
+    // Reset attributes
+    fileInput.removeAttribute("multiple");
+    fileInput.removeAttribute("webkitdirectory");
+    fileInput.removeAttribute("accept");
+
+    switch (mode) {
+      case "single":
+        // Single file mode - no additional attributes needed
+        break;
+      case "multiple":
+        fileInput.setAttribute("multiple", "");
+        break;
+      case "folder":
+        fileInput.setAttribute("multiple", "");
+        fileInput.setAttribute("webkitdirectory", "");
+        break;
+    }
+
+    // Clear current selection and close any existing menu
+    fileInput.value = "";
+    removeExistingMenu();
+  }
+
+  function showUploadModeMenu(x, y) {
+    removeExistingMenu();
+
+    const menu = document.createElement("div");
+    menu.id = "uploadModeMenu";
+    menu.style.cssText = `
+        position: absolute;
+        top: ${y}px;
+        left: ${x}px;
+        background: white;
+        border: 1px solid #ccc;
+        border-radius: 5px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        z-index: 1000;
+        min-width: 150px;
+    `;
+
+    const options = [
+      { text: "📄 Single File", mode: "single" },
+      { text: "📁 Multiple Files", mode: "multiple" },
+      { text: "🗂️ Folder", mode: "folder" },
+    ];
+
+    options.forEach((option) => {
+      const item = document.createElement("div");
+      item.textContent = option.text;
+      item.style.cssText = `
+            padding: 10px 15px;
+            cursor: pointer;
+            border-bottom: 1px solid #eee;
+            transition: background-color 0.2s;
+        `;
+      item.addEventListener(
+        "mouseenter",
+        () => (item.style.backgroundColor = "#f5f5f5")
+      );
+      item.addEventListener(
+        "mouseleave",
+        () => (item.style.backgroundColor = "white")
+      );
+      item.addEventListener("click", () => {
+        setUploadMode(option.mode);
+        showModeNotification(option.mode);
+      });
+      menu.appendChild(item);
+    });
+
+    // Add instructions
+    const instructions = document.createElement("div");
+    instructions.textContent = "Tip: Ctrl+Click to cycle modes";
+    instructions.style.cssText = `
+        padding: 8px 15px;
+        font-size: 11px;
+        color: #666;
+        background: #f9f9f9;
+        border-top: 1px solid #eee;
+    `;
+    menu.appendChild(instructions);
+
+    document.body.appendChild(menu);
+
+    // Close menu when clicking elsewhere
+    setTimeout(() => {
+      document.addEventListener("click", removeExistingMenu, { once: true });
+    }, 100);
+  }
+
+  function removeExistingMenu() {
+    const existingMenu = document.getElementById("uploadModeMenu");
+    if (existingMenu) {
+      existingMenu.remove();
+    }
+  }
+
+  function showModeNotification(mode) {
+    const notification = document.createElement("div");
+    const modeText = {
+      single: "📄 Single File Mode",
+      multiple: "📁 Multiple Files Mode",
+      folder: "🗂️ Folder Mode",
+    };
+
+    notification.textContent = `Switched to: ${modeText[mode]}`;
+    notification.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: #4CAF50;
+        color: white;
+        padding: 12px 20px;
+        border-radius: 5px;
+        z-index: 1001;
+        font-size: 14px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        animation: slideIn 0.3s ease-out;
+    `;
+
+    // Add CSS animation
+    const style = document.createElement("style");
+    style.textContent = `
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+    `;
+    document.head.appendChild(style);
+
+    document.body.appendChild(notification);
+
+    // Remove notification after 2 seconds
+    setTimeout(() => {
+      notification.style.animation = "slideIn 0.3s ease-out reverse";
+      setTimeout(() => notification.remove(), 300);
+    }, 2000);
+  }
+</script>

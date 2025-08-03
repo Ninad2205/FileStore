@@ -1,0 +1,229 @@
+<!-- Universal File Viewer EJS Template -->
+
+<!-- local css for body -->
+<link rel="stylesheet" type="text/css" href="../css/file_viewer.css">
+<!-- local css for header -->
+<link rel="stylesheet" type="text/css" href="../css/header.css">
+
+<!-- header -->
+<div class="nav-bar" style="position: fixed;">
+    <a href="/" class="back-icon">
+        <i class="fa-solid fa-circle-arrow-left" style="color: #b8b8b8;"></i>
+    </a>
+    <div class="title">
+        <%= typeof fileType !== 'undefined' ? fileType : 'File' %> Upload
+    </div>
+    <div class="sub-title">
+        Viewer
+    </div>
+    <div class="file-name">
+        <%= fileName %>
+    </div>
+</div>
+
+<!-- File upload section (for new files) -->
+<div class="upload-section" style="margin-top: 120px; text-align: center; padding: 20px;">
+    <form id="uploadForm" enctype="multipart/form-data" method="POST" action="/upload">
+        <input type="file" id="file-input" name="file" accept="*/*" style="display: none;">
+        <button type="button" class="file-input-button" onclick="document.getElementById('file-input').click()">
+            Choose New File
+        </button>
+        <button type="submit" id="upload-btn" style="display: none;">Upload</button>
+    </form>
+</div>
+
+<!-- search bar (show if data exists for table) -->
+<% if (typeof data !== 'undefined' && data && data.length > 0) { %>
+<div class="search-bar">
+    <form id="searchForm">
+        <div class="search-box">
+            <input type="text" id="search-input" placeholder="Search data...">
+            <button id="go" class="search-btn" type="button">Go</button>
+        </div>
+    </form>
+    <div>
+        <p id="total-rows">Total Rows: <%= typeof length !== 'undefined' ? length : data.length %></p>
+    </div>
+</div>
+<% } %>
+
+<!-- File content display -->
+<div class="result-aria">
+    <% if (typeof data !== 'undefined' && typeof head !== 'undefined' && data && head) { %>
+        <!-- Table Display (CSV or converted data) -->
+        <table>
+            <thead>
+                <tr>
+                <% for(let h of head) { %>
+                    <th><%= h %></th>
+                <% } %>
+                </tr>
+            </thead>
+            <tbody>
+                <% for(let row of data) { %>
+                <tr>
+                    <% for(let key of Object.keys(row)) { %>
+                        <td><%= row[key] %></td>
+                    <% } %>
+                </tr>
+                <% } %>
+            </tbody>
+        </table>
+    
+    <% } else { %>
+        <!-- For other file types - detect and display based on filename -->
+        <% 
+        let fileExt = '';
+        let displayFileName = '';
+        if (typeof fileName !== 'undefined' && fileName) {
+            displayFileName = fileName;
+            fileExt = fileName.split('.').pop().toLowerCase();
+        }
+        %>
+        
+        <% if (['pdf'].includes(fileExt)) { %>
+            <!-- PDF Display -->
+            <div style="padding: 20px;">
+                <div style="text-align: center; margin-bottom: 20px;">
+                    <h3>PDF Document: <%= fileName %></h3>
+                </div>
+                <iframe src="/uploads/<%= encodeURIComponent(fileName) %>" style="width: 100%; height: 600px; border: 1px solid #ddd; border-radius: 10px;">
+                    <p>Your browser does not support PDF viewing. 
+                       <a href="/uploads/<%= encodeURIComponent(fileName) %>" target="_blank" style="color: #4b88fd;">Open PDF in new tab</a> or 
+                       <a href="/uploads/<%= encodeURIComponent(fileName) %>" download style="color: #4b88fd;">Download PDF</a>
+                    </p>
+                </iframe>
+                <div style="text-align: center; margin-top: 15px;">
+                    <a href="/uploads/<%= encodeURIComponent(fileName) %>" target="_blank" style="background-color: #4b88fd; color: white; padding: 8px 16px; text-decoration: none; border-radius: 5px; margin-right: 10px;">Open in New Tab</a>
+                    <a href="/uploads/<%= encodeURIComponent(fileName) %>" download style="background-color: #28a745; color: white; padding: 8px 16px; text-decoration: none; border-radius: 5px;">Download PDF</a>
+                </div>
+            </div>
+        
+        <% } else if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg'].includes(fileExt)) { %>
+            <!-- Image Display -->
+            <div style="text-align: center; padding: 40px;">
+                <img src="/uploads/<%= encodeURIComponent(fileName) %>" alt="<%= fileName %>" style="max-width: 100%; height: auto; border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);">
+            </div>
+        
+        <% } else if (['mp4', 'webm', 'ogg', 'avi', 'mov'].includes(fileExt)) { %>
+            <!-- Video Display -->
+            <div style="text-align: center; padding: 40px;">
+                <video controls style="width: 100%; max-height: 500px; border-radius: 10px;">
+                    <source src="/uploads/<%= encodeURIComponent(fileName) %>" type="video/<%= fileExt === 'mov' ? 'quicktime' : fileExt %>">
+                    Your browser does not support the video tag.
+                </video>
+            </div>
+        
+        <% } else if (['mp3', 'wav', 'ogg', 'aac', 'flac'].includes(fileExt)) { %>
+            <!-- Audio Display -->
+            <div style="text-align: center; padding: 40px;">
+                <h3 style="margin-bottom: 20px;">Audio File: <%= fileName %></h3>
+                <audio controls style="width: 100%; max-width: 500px;">
+                    <source src="/uploads/<%= encodeURIComponent(fileName) %>" type="audio/<%= fileExt === 'mp3' ? 'mpeg' : fileExt %>">
+                    Your browser does not support the audio tag.
+                </audio>
+            </div>
+        
+        <% } else if (['txt', 'md', 'log', 'json', 'js', 'html', 'css', 'xml', 'py', 'java', 'cpp', 'c'].includes(fileExt)) { %>
+            <!-- Text File Display -->
+            <div style="padding: 20px;">
+                <h3 style="margin-bottom: 20px;">Text File: <%= fileName %></h3>
+                <div id="text-content" style="background: #f8f9fa; padding: 20px; border-radius: 10px; white-space: pre-wrap; font-family: 'Courier New', monospace; max-height: 600px; overflow: auto; border: 1px solid #ddd;">
+                    Loading file content...
+                </div>
+                <script>
+                    // Load text file content
+                    fetch('/uploads/' + encodeURIComponent('<%= fileName %>'))
+                        .then(response => response.text())
+                        .then(text => {
+                            document.getElementById('text-content').textContent = text;
+                        })
+                        .catch(error => {
+                            document.getElementById('text-content').textContent = 'Error loading file content: ' + error.message;
+                        });
+                </script>
+            </div>
+        
+        <% } else if (['docx', 'doc'].includes(fileExt)) { %>
+            <!-- Word Document Display -->
+            <div style="text-align: center; padding: 40px;">
+                <h3>Word Document: <%= fileName %></h3>
+                <p style="margin: 20px 0;">Word documents cannot be previewed directly in the browser.</p>
+                <a href="/uploads/<%= encodeURIComponent(fileName) %>" download style="background-color: #4b88fd; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">Download File</a>
+            </div>
+        
+        <% } else if (['xlsx', 'xls'].includes(fileExt)) { %>
+            <!-- Excel File Display -->
+            <div style="text-align: center; padding: 40px;">
+                <h3>Excel File: <%= fileName %></h3>
+                <p style="margin: 20px 0;">Excel files cannot be previewed directly. Please convert to CSV for table view.</p>
+                <a href="/uploads/<%= encodeURIComponent(fileName) %>" download style="background-color: #4b88fd; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">Download File</a>
+            </div>
+        
+        <% } else { %>
+            <!-- Unsupported/Unknown File Type -->
+            <div style="text-align: center; padding: 50px; color: #666;">
+                <h3>File: <%= displayFileName %></h3>
+                <p style="margin: 20px 0;">This file type (.<%= fileExt %>) is not supported for preview.</p>
+                <p>Supported formats: PDF, Images (JPG, PNG, GIF), Videos (MP4, WebM), Audio (MP3, WAV), Text files, and CSV</p>
+                <a href="/uploads/<%= fileName %>" download style="background-color: #4b88fd; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; margin-top: 20px; display: inline-block;">Download File</a>
+            </div>
+        <% } %>
+    <% } %>
+</div>
+
+<!-- Your original JavaScript -->
+<script>
+console.log('Im in');
+document.getElementById("go").addEventListener("click", searchTable);
+
+function searchTable() {
+    // Get the input value and convert it to lowercase
+    const input = document.getElementById("search-input").value.toLowerCase();
+    console.log(input);
+    
+    // Get all table rows and iterate through them
+    const rows = document.getElementsByTagName("tr");
+    let foundCount = 0;
+    
+    for (let i = 0; i < rows.length; i++) {
+        // Get the text content of each row and convert it to lowercase
+        const rowText = rows[i].textContent.toLowerCase();
+        
+        // If the input value is found in the row text, highlight the row
+        if (rowText.includes(input)) {
+            rows[i].classList.add("highlight");
+            foundCount++;
+        } else {
+            rows[i].classList.remove("highlight");
+        }
+    }
+    
+    // Update the total rows display
+    const totalRowsElement = document.getElementById('total-rows');
+    if (totalRowsElement) {
+        if (input.trim() === '') {
+            totalRowsElement.textContent = `Total Rows: <%= typeof length !== 'undefined' ? length : (typeof data !== 'undefined' && data ? data.length : 0) %>`;
+        } else {
+            totalRowsElement.textContent = `Found: ${foundCount} matching rows`;
+        }
+    }
+}
+
+// File upload handling
+document.getElementById('file-input').addEventListener('change', function() {
+    const uploadBtn = document.getElementById('upload-btn');
+    if (this.files.length > 0) {
+        uploadBtn.style.display = 'inline-block';
+        uploadBtn.textContent = `Upload ${this.files[0].name}`;
+    }
+});
+
+// Allow Enter key to trigger search
+document.getElementById('search-input').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        searchTable();
+    }
+});
+</script>
